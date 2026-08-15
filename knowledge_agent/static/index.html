@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Knowledge Agent</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23b9f55d'/%3E%3Cpath d='M18 13h9v16l14-16h11L36 31l17 20H41L27 34v17h-9z' fill='%2308110f'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #08110f;
+      --panel: #101b18;
+      --panel-2: #14221e;
+      --line: #263a34;
+      --text: #edf6f1;
+      --muted: #91a79f;
+      --accent: #b9f55d;
+      --accent-2: #72d9ba;
+      --danger: #ff8178;
+      --shadow: 0 18px 50px rgba(0,0,0,.28);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% -10%, rgba(114,217,186,.13), transparent 34rem),
+        radial-gradient(circle at 110% 20%, rgba(185,245,93,.08), transparent 30rem),
+        var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { display: grid; grid-template-rows: 68px 1fr; height: 100%; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; border-bottom: 1px solid var(--line);
+      background: rgba(8,17,15,.82); backdrop-filter: blur(18px); z-index: 2;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .mark {
+      width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+      color: #0b140f; font-weight: 900; background: linear-gradient(135deg,var(--accent),var(--accent-2));
+      box-shadow: 0 0 30px rgba(185,245,93,.17);
+    }
+    .brand h1 { font-size: 16px; letter-spacing: .01em; margin: 0; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 11px; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .status-pill {
+      display: flex; align-items: center; gap: 7px; padding: 7px 11px;
+      border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #687b75; }
+    .dot.ok { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .btn {
+      border: 1px solid var(--line); border-radius: 10px; padding: 9px 13px;
+      color: var(--text); background: var(--panel-2); transition: .15s ease;
+    }
+    .btn:hover { border-color: #486158; transform: translateY(-1px); }
+    .btn.primary { color: #0a130f; border-color: var(--accent); background: var(--accent); font-weight: 750; }
+    .btn.ghost { background: transparent; }
+    .btn.danger { color: var(--danger); }
+    .btn:disabled { opacity: .45; cursor: wait; transform: none; }
+    main { min-height: 0; display: grid; grid-template-columns: 350px 1fr; }
+    aside { min-height: 0; border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+    .aside-scroll { min-height: 0; overflow: auto; padding: 18px; }
+    .section-label { color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin: 10px 0 18px; }
+    .stat { padding: 12px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; text-align: center; }
+    .stat strong { display: block; font-size: 17px; }
+    .stat span { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; text-transform: uppercase; }
+    .import-box { padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); }
+    .tabs { display: flex; gap: 4px; margin-bottom: 13px; padding: 3px; background: #0b1512; border-radius: 10px; }
+    .tab { flex: 1; padding: 7px 5px; border: 0; border-radius: 7px; color: var(--muted); background: transparent; font-size: 11px; }
+    .tab.active { color: var(--text); background: var(--panel-2); }
+    .pane { display: none; }
+    .pane.active { display: block; }
+    label { display: block; margin: 10px 0 6px; color: var(--muted); font-size: 11px; }
+    input, textarea, select {
+      width: 100%; border: 1px solid var(--line); border-radius: 9px; color: var(--text);
+      background: #0a1411; padding: 10px 11px; outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent-2); }
+    textarea { resize: vertical; min-height: 92px; }
+    .hint { color: #748a82; font-size: 10px; line-height: 1.45; margin: 7px 0; }
+    .full { width: 100%; margin-top: 10px; }
+    .drop {
+      padding: 22px 12px; border: 1px dashed #456057; border-radius: 10px; text-align: center;
+      color: var(--muted); background: #0b1512; transition: .15s;
+    }
+    .drop.drag { border-color: var(--accent); background: rgba(185,245,93,.06); }
+    .drop strong { display: block; margin-bottom: 4px; color: var(--text); font-size: 12px; }
+    #fileInput { display: none; }
+    .source-head { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 9px; }
+    .sources { display: flex; flex-direction: column; gap: 7px; }
+    .source {
+      position: relative; padding: 11px 34px 11px 12px; border: 1px solid transparent;
+      border-radius: 10px; background: rgba(16,27,24,.72); transition: .15s;
+    }
+    .source:hover { border-color: var(--line); }
+    .source-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+    .source-meta { margin-top: 4px; color: var(--muted); font-size: 9px; text-transform: uppercase; }
+    .source-delete { position: absolute; right: 8px; top: 9px; border: 0; color: #70847d; background: transparent; font-size: 16px; }
+    .source-delete:hover { color: var(--danger); }
+    .empty { padding: 16px; color: var(--muted); text-align: center; font-size: 11px; border: 1px dashed var(--line); border-radius: 10px; }
+    .chat { min-width: 0; min-height: 0; display: grid; grid-template-rows: 1fr auto; }
+    .messages { overflow: auto; padding: 34px max(24px,calc((100% - 900px)/2)); scroll-behavior: smooth; }
+    .welcome { max-width: 680px; margin: 12vh auto 0; text-align: center; }
+    .welcome .eyebrow { color: var(--accent-2); font-size: 11px; text-transform: uppercase; letter-spacing: .18em; }
+    .welcome h2 { margin: 12px 0; font-size: clamp(28px,4vw,48px); line-height: 1.05; letter-spacing: -.035em; }
+    .welcome p { color: var(--muted); line-height: 1.65; }
+    .suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 24px; }
+    .suggestion { max-width: 240px; text-align: left; font-size: 11px; }
+    .message { max-width: 780px; margin: 0 auto 22px; }
+    .message-role { margin-bottom: 7px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .bubble { padding: 16px 18px; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); line-height: 1.62; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .message.user .bubble { margin-left: 14%; background: rgba(114,217,186,.08); border-color: rgba(114,217,186,.22); }
+    .message.assistant .bubble { margin-right: 7%; }
+    .citations { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0 0; }
+    .citation { max-width: 260px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .composer-wrap { padding: 14px max(24px,calc((100% - 900px)/2)) 20px; background: linear-gradient(transparent, var(--bg) 22%); }
+    .composer { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 9px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: var(--shadow); }
+    .composer textarea { min-height: 48px; max-height: 160px; border: 0; background: transparent; resize: none; }
+    .send { align-self: end; min-width: 92px; height: 42px; }
+    .composer-note { margin-top: 7px; color: #647972; font-size: 9px; text-align: center; }
+    dialog { width: min(760px,calc(100vw - 28px)); max-height: 90vh; border: 1px solid var(--line); border-radius: 18px; color: var(--text); background: #0e1916; box-shadow: 0 28px 90px #000; padding: 0; }
+    dialog::backdrop { background: rgba(0,0,0,.68); backdrop-filter: blur(5px); }
+    .modal-head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 18px 20px; border-bottom: 1px solid var(--line); background: #0e1916; z-index: 1; }
+    .modal-head h3 { margin: 0; font-size: 16px; }
+    .close { border: 0; color: var(--muted); background: transparent; font-size: 22px; }
+    .settings-body { padding: 8px 20px 22px; overflow: auto; }
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+    .settings-section { margin-top: 20px; padding-top: 13px; border-top: 1px solid var(--line); }
+    .settings-section h4 { margin: 0 0 6px; font-size: 12px; }
+    .checkbox { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+    .checkbox input { width: auto; }
+    .inline-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .connection-status { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+    .connection-status.ok { color: var(--accent); }
+    .detail-box { display: none; margin-top: 9px; padding: 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); background: #08120f; font: 10px/1.5 ui-monospace,Consolas,monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .subcard { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: rgba(8,18,15,.45); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+    .toast { position: fixed; right: 18px; bottom: 18px; max-width: 420px; padding: 12px 15px; border: 1px solid var(--line); border-radius: 11px; color: var(--text); background: #16241f; box-shadow: var(--shadow); transform: translateY(20px); opacity: 0; pointer-events: none; transition: .2s; z-index: 9; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.error { border-color: rgba(255,129,120,.4); color: #ffd7d4; }
+    .busy::after { content: ""; display: inline-block; width: 10px; height: 10px; margin-left: 7px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 820px) {
+      body { overflow: auto; }
+      .shell { min-height: 100%; height: auto; }
+      main { grid-template-columns: 1fr; }
+      aside { border-right: 0; border-bottom: 1px solid var(--line); }
+      .aside-scroll { overflow: visible; }
+      .chat { min-height: 72vh; }
+      .messages { max-height: 62vh; padding: 24px 16px; }
+      .composer-wrap { padding: 12px 16px; }
+      .status-pill span:last-child { display: none; }
+      .settings-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand"><div class="mark">K</div><div><h1 id="brandName">Knowledge Agent</h1><p>Lokalny RAG · Twoje źródła, Twoje klucze</p></div></div>
+      <div class="header-actions">
+        <div class="status-pill"><span id="statusDot" class="dot"></span><span id="statusText">łączenie…</span></div>
+        <button id="clearChat" class="btn ghost" type="button">Wyczyść czat</button>
+        <button id="openSettings" class="btn" type="button">Ustawienia</button>
+      </div>
+    </header>
+    <main>
+      <aside>
+        <div class="aside-scroll">
+          <div class="section-label">Baza wiedzy</div>
+          <div class="stats">
+            <div class="stat"><strong id="sourceCount">0</strong><span>źródeł</span></div>
+            <div class="stat"><strong id="chunkCount">0</strong><span>fragmentów</span></div>
+            <div class="stat"><strong id="charCount">0</strong><span>znaków</span></div>
+          </div>
+          <div class="import-box">
+            <div class="tabs">
+              <button class="tab active" data-pane="filePane" type="button">Plik</button>
+              <button class="tab" data-pane="youtubePane" type="button">YouTube</button>
+              <button class="tab" data-pane="notePane" type="button">Notatka</button>
+            </div>
+            <div id="filePane" class="pane active">
+              <label class="drop" id="dropZone" for="fileInput"><strong>Upuść plik albo kliknij</strong><span>PDF, TXT, MD, obraz, audio lub film</span></label>
+              <input id="fileInput" type="file" accept=".pdf,.txt,.md,.markdown,.csv,.png,.jpg,.jpeg,.webp,.gif,.mp4,.mov,.mkv,.webm,.avi,.m4v,.mp3,.m4a,.wav,.ogg,.flac,.aac">
+              <label for="fileContext">Kontekst do obrazu (opcjonalny)</label><input id="fileContext" placeholder="Np. diagram procesu sprzedaży">
+              <button id="uploadFile" class="btn primary full" type="button">Dodaj plik</button>
+              <p class="hint" id="fileHint">Obrazy opisze wybrany model. Film lokalny wymaga API transkrypcji albo faster-whisper.</p>
+            </div>
+            <div id="youtubePane" class="pane">
+              <label for="youtubeUrl">Link YouTube</label><input id="youtubeUrl" type="url" placeholder="https://youtube.com/watch?v=…">
+              <label for="youtubeMode">Sposób przetwarzania</label>
+              <select id="youtubeMode"><option value="full" selected>Pełny film: transkrypcja + klatki</option><option value="transcript_only">Tylko gotowe napisy/transkrypcja</option></select>
+              <button id="addYoutube" class="btn primary full" type="button">Pobierz i przeanalizuj film</button>
+              <p class="hint" id="youtubeHint">Pobiera film do katalogu tymczasowego, transkrybuje audio i analizuje klatki z całej długości. To może potrwać kilka–kilkanaście minut.</p>
+            </div>
+            <div id="notePane" class="pane">
+              <label for="noteTitle">Tytuł</label><input id="noteTitle" value="Notatka">
+              <label for="noteText">Treść</label><textarea id="noteText" placeholder="Wklej notatkę, artykuł lub transkrypcję…"></textarea>
+              <button id="addNote" class="btn primary full" type="button">Dodaj notatkę</button>
+            </div>
+          </div>
+          <div class="source-head"><span class="section-label">Źródła</span><button id="refreshSources" class="btn ghost" type="button">↻</button></div>
+          <div id="sourceList" class="sources"><div class="empty">Brak źródeł</div></div>
+        </div>
+      </aside>
+      <section class="chat">
+        <div id="messages" class="messages">
+          <div id="welcome" class="welcome">
+            <div class="eyebrow">Prywatny asystent wiedzy</div>
+            <h2>Pytaj swoje materiały,<br>nie cały internet.</h2>
+            <p>Dodaj źródła po lewej. Agent wyszuka najbardziej trafne fragmenty, odpowie na ich podstawie i pokaże, z czego skorzystał.</p>
+            <div class="suggestions">
+              <button class="btn suggestion" data-question="Podsumuj najważniejsze idee z mojej bazy wiedzy.">Podsumuj najważniejsze idee</button>
+              <button class="btn suggestion" data-question="Jakie zasady lub procedury powtarzają się w źródłach?">Znajdź powtarzające się zasady</button>
+              <button class="btn suggestion" data-question="Gdzie moje źródła są ze sobą sprzeczne?">Wykryj sprzeczności</button>
+            </div>
+          </div>
+        </div>
+        <div class="composer-wrap">
+          <form id="chatForm" class="composer">
+            <textarea id="question" rows="1" placeholder="Zapytaj bazę wiedzy…"></textarea>
+            <button id="sendButton" class="btn primary send" type="submit">Wyślij</button>
+          </form>
+          <div class="composer-note">Agent odpowiada z lokalnie odzyskanych fragmentów. Shift+Enter dodaje nową linię.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="settingsDialog">
+    <div class="modal-head"><div><h3>Ustawienia agenta</h3><div class="hint">Sekrety są przechowywane wyłącznie lokalnie i nie są odsyłane do panelu.</div></div><button id="closeSettings" class="close" type="button">×</button></div>
+    <form id="settingsForm" class="settings-body">
+      <div class="settings-grid">
+        <div><label for="agentName">Nazwa agenta</label><input id="agentName"></div>
+        <div><label for="provider">Sposób połączenia</label><select id="provider"><option value="codex">Codex CLI — subskrypcja</option><option value="openai">OpenAI API</option><option value="openai_compatible">API zgodne z OpenAI</option></select></div>
+      </div>
+
+      <div id="codexFields" class="settings-section">
+        <h4>Codex z subskrypcji</h4>
+        <p class="hint">Logowanie korzysta z oficjalnego device flow Codex CLI. Uruchomienia agenta są efemeryczne, read-only i bez dostępu do projektu.</p>
+        <div class="subcard">
+          <div id="codexLoginStatus" class="connection-status"><span class="dot"></span><span>Sprawdzanie logowania…</span></div>
+          <div class="inline-actions"><button id="codexLogin" class="btn" type="button">Połącz subskrypcję ChatGPT</button><a id="codexLoginLink" class="btn primary" href="#" target="_blank" rel="noreferrer" style="display:none">Otwórz stronę logowania</a></div>
+          <div id="codexLoginDetail" class="detail-box"></div>
+        </div>
+        <div class="settings-grid">
+          <div><label for="codexModel">Model (puste = domyślny)</label><input id="codexModel" placeholder="domyślny z konta"></div>
+          <div><label for="codexEffort">Poziom rozumowania</label><select id="codexEffort"><option>none</option><option>low</option><option selected>medium</option><option>high</option><option>xhigh</option></select></div>
+        </div>
+      </div>
+
+      <div id="knowledgeApiFields" class="settings-section">
+        <h4>Model wiedzy, czatu i analizy obrazu</h4>
+        <p class="hint">To API odpowiada użytkownikowi i opisuje obrazy/klatki. Nie jest używane do transkrypcji ani embeddingów.</p>
+        <label for="apiKey">Klucz API modelu wiedzy</label><input id="apiKey" type="password" autocomplete="off" placeholder="pozostaw puste, aby zachować zapisany">
+        <label class="checkbox"><input id="clearApiKey" type="checkbox"> Usuń zapisany klucz API</label>
+        <div class="settings-grid">
+          <div><label for="baseUrl">Bazowy URL (API compatible)</label><input id="baseUrl" placeholder="https://api.example.com/v1"></div>
+          <div><label for="chatModel">Model wiedzy/czatu</label><input id="chatModel" placeholder="gpt-5.6-luna"></div>
+          <div><label for="visionModel">Model vision do obrazów i klatek</label><input id="visionModel" placeholder="gpt-5.6-luna"></div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h4>Transkrypcja audio i filmów</h4>
+        <p class="hint">Niezależne połączenie. YouTube w trybie „tylko napisy” omija ten moduł; pełny film i pliki lokalne używają go zawsze.</p>
+        <label for="transcriptionProvider">Sposób transkrypcji</label><select id="transcriptionProvider"><option value="local_whisper">Lokalny faster-whisper (bez API)</option><option value="openai">OpenAI Transcription API</option><option value="openai_compatible">API transkrypcji zgodne z OpenAI</option></select>
+        <div id="localWhisperFields" class="subcard">
+          <div class="settings-grid"><div><label for="whisperModelSize">Model Whisper</label><select id="whisperModelSize"><option>tiny</option><option>base</option><option selected>small</option><option>medium</option><option>large-v3</option></select></div></div>
+          <div class="inline-actions"><button id="testWhisper" class="btn" type="button">Sprawdź / pobierz model Whisper</button><span id="whisperStatus" class="connection-status">Jeszcze nie sprawdzono</span></div>
+          <p class="hint">Pierwsze połączenie pobiera model na dysk. Domyślny „small” daje rozsądny kompromis jakości i szybkości na CPU.</p>
+        </div>
+        <div id="transcriptionApiFields" class="subcard">
+          <label for="transcriptionApiKey">Osobny klucz API transkrypcji</label><input id="transcriptionApiKey" type="password" autocomplete="off" placeholder="pozostaw puste, aby zachować zapisany">
+          <label class="checkbox"><input id="clearTranscriptionApiKey" type="checkbox"> Usuń zapisany klucz transkrypcji</label>
+          <div class="settings-grid"><div><label for="transcriptionBaseUrl">Bazowy URL</label><input id="transcriptionBaseUrl" placeholder="https://api.example.com/v1"></div><div><label for="transcriptionModel">Model transkrypcji</label><input id="transcriptionModel" placeholder="gpt-4o-mini-transcribe"></div></div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h4>Embeddingi i wyszukiwanie semantyczne</h4>
+        <p class="hint">Embedding zamienia każdy fragment tekstu w wektor do wyszukiwania RAG. Zmiana providera lub modelu automatycznie reindeksuje istniejącą bazę.</p>
+        <label for="embeddingProvider">Provider embeddingów</label><select id="embeddingProvider"><option value="local">Lokalne all-MiniLM-L6-v2 · 384D · bez API</option><option value="openai">OpenAI Embeddings API</option><option value="openai_compatible">API embeddingów zgodne z OpenAI</option></select>
+        <div id="embeddingApiFields" class="subcard">
+          <label for="embeddingApiKey">Osobny klucz API embeddingów</label><input id="embeddingApiKey" type="password" autocomplete="off" placeholder="pozostaw puste, aby zachować zapisany">
+          <label class="checkbox"><input id="clearEmbeddingApiKey" type="checkbox"> Usuń zapisany klucz embeddingów</label>
+          <div class="settings-grid"><div><label for="embeddingBaseUrl">Bazowy URL</label><input id="embeddingBaseUrl" placeholder="https://api.example.com/v1"></div><div><label for="embeddingModel">Model embeddingów</label><input id="embeddingModel" placeholder="text-embedding-3-small"></div></div>
+        </div>
+        <div class="inline-actions"><button id="testEmbeddings" class="btn" type="button">Test embeddingów</button><span id="embeddingStatus" class="connection-status">Oczekiwanie na status</span></div>
+      </div>
+
+      <div class="settings-section">
+        <h4>Analiza filmów</h4>
+        <div class="settings-grid"><div><label for="videoFrameInterval">Klatka gwarantowana co (sekundy)</label><input id="videoFrameInterval" type="number" min="5" max="300"></div><div><label for="videoMaxFrames">Maksymalnie klatek na film</label><input id="videoMaxFrames" type="number" min="4" max="200"></div></div>
+        <p class="hint">Oprócz interwału wykrywane są zmiany scen. Podobne klatki są usuwane, a przy limicie wybierana jest równomierna próbka z całego filmu.</p>
+      </div>
+
+      <div class="settings-section">
+        <h4>Telegram</h4>
+        <p class="hint">Po utworzeniu bota przez BotFather wklej token, napisz do bota <code>/start</code>, a otrzymany chat_id wpisz poniżej. Bez allowlisty bot nie odpowiada na pytania.</p>
+        <label for="telegramToken">Token bota</label><input id="telegramToken" type="password" autocomplete="off" placeholder="pozostaw puste, aby zachować zapisany">
+        <label class="checkbox"><input id="clearTelegramToken" type="checkbox"> Usuń zapisany token Telegram</label>
+        <label for="telegramChatId">Dozwolony chat_id</label><input id="telegramChatId" placeholder="np. 501617850; kilka ID oddziel przecinkiem">
+      </div>
+
+      <div class="settings-section">
+        <h4>Zachowanie RAG</h4>
+        <div class="settings-grid"><div><label for="topK">Liczba fragmentów kontekstu</label><input id="topK" type="number" min="1" max="15"></div></div>
+        <label for="systemPrompt">Instrukcja agenta</label><textarea id="systemPrompt" rows="7"></textarea>
+      </div>
+      <div class="modal-actions"><button id="testTelegram" class="btn" type="button">Test Telegram</button><button id="testProvider" class="btn" type="button">Test modelu wiedzy</button><button id="saveSettings" class="btn primary" type="button">Zapisz</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const state = { token: "", settings: null, status: null, messages: JSON.parse(localStorage.getItem("knowledgeAgentChat") || "[]") };
+    const $ = (id) => document.getElementById(id);
+    function formatNumber(n) { return new Intl.NumberFormat("pl-PL", { notation: n > 999999 ? "compact" : "standard", maximumFractionDigits: 1 }).format(n || 0); }
+    function toast(message, error=false) { const el=$("toast"); el.textContent=message; el.className="toast show"+(error?" error":""); clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.className="toast",4200); }
+    async function api(url, options={}) {
+      const opts={...options,headers:{...(options.headers||{})}};
+      if (opts.method && !["GET","HEAD"].includes(opts.method)) opts.headers["X-Knowledge-Token"]=state.token;
+      const response=await fetch(url,opts); let data={}; try { data=await response.json(); } catch { data={detail:await response.text()}; }
+      if (!response.ok) throw new Error(data.detail || `Błąd HTTP ${response.status}`); return data;
+    }
+    async function init() {
+      const boot=await api("/api/bootstrap"); state.token=boot.write_token;
+      await Promise.all([loadSettings(),loadSources(),loadStatus()]); renderMessages(); setInterval(loadStatus,10000);
+    }
+    async function loadStatus() {
+      try { const s=await api("/api/status"); state.status=s; $("statusDot").className="dot "+(s.provider_ready?"ok":""); $("statusText").textContent=`${s.provider} · ${s.telegram}`; if($("embeddingStatus")&&s.embeddings){$("embeddingStatus").textContent=`${s.embeddings.provider} · ${s.embeddings.model}${s.embeddings.dimension?` · ${s.embeddings.dimension}D`:""}`;} if($("whisperStatus")&&s.whisper){$("whisperStatus").textContent=s.whisper.loaded?`Whisper ${s.whisper.model} gotowy`:s.whisper.installed?`faster-whisper zainstalowany · model ${s.whisper.model} niezaładowany`:"faster-whisper niezainstalowany";} }
+      catch(e) { $("statusText").textContent="offline"; $("statusDot").className="dot"; }
+    }
+    async function loadSources() {
+      const data=await api("/api/sources"); $("sourceCount").textContent=data.stats.sources; $("chunkCount").textContent=data.stats.chunks; $("charCount").textContent=formatNumber(data.stats.characters);
+      const list=$("sourceList"); list.replaceChildren();
+      if (!data.items.length) { const empty=document.createElement("div"); empty.className="empty"; empty.textContent="Brak źródeł"; list.append(empty); return; }
+      for (const source of data.items) {
+        const row=document.createElement("div"); row.className="source";
+        const title=document.createElement("div"); title.className="source-title"; title.textContent=source.title; title.title=source.title;
+        const meta=document.createElement("div"); meta.className="source-meta"; meta.textContent=`${source.source_type} · ${source.chunks} frag. · ${formatNumber(source.characters)} znaków`;
+        const del=document.createElement("button"); del.className="source-delete"; del.textContent="×"; del.title="Usuń źródło"; del.onclick=()=>deleteSource(source);
+        row.append(title,meta,del); list.append(row);
+      }
+    }
+    async function deleteSource(source) {
+      if (!confirm(`Usunąć źródło „${source.title}” z bazy?`)) return;
+      try { await api(`/api/sources/${source.id}`,{method:"DELETE"}); await loadSources(); toast("Źródło usunięte."); } catch(e) { toast(e.message,true); }
+    }
+    function setBusy(button,busy,label) { if(!button.dataset.label) button.dataset.label=button.textContent; button.disabled=busy; button.classList.toggle("busy",busy); button.textContent=busy?label:button.dataset.label; }
+    async function addNote() {
+      const button=$("addNote"); setBusy(button,true,"Dodawanie");
+      try { await api("/api/ingest/note",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:$("noteTitle").value,text:$("noteText").value})}); $("noteText").value=""; await loadSources(); toast("Notatka dodana do bazy."); }
+      catch(e) { toast(e.message,true); } finally { setBusy(button,false,"Dodaj notatkę"); }
+    }
+    async function addYoutube() {
+      const button=$("addYoutube"); setBusy(button,true,"Pobieranie");
+      const mode=$("youtubeMode").value;
+      try { const result=await api("/api/ingest/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:$("youtubeUrl").value,mode})}); $("youtubeUrl").value=""; await loadSources(); toast(`Dodano: ${result.title}${result.frames_analyzed?` · ${result.frames_analyzed} klatek`:""}`); }
+      catch(e) { toast(e.message,true); } finally { setBusy(button,false,mode==="full"?"Pobierz i przeanalizuj film":"Pobierz same napisy"); }
+    }
+    async function uploadFile() {
+      const file=$("fileInput").files[0]; if(!file) { toast("Najpierw wybierz plik.",true); return; }
+      const button=$("uploadFile"); setBusy(button,true,"Przetwarzanie");
+      const form=new FormData(); form.append("file",file); form.append("context",$("fileContext").value);
+      try { const result=await api("/api/ingest/file",{method:"POST",body:form}); $("fileInput").value=""; updateDropLabel(); await loadSources(); toast(`Dodano: ${result.title}`); }
+      catch(e) { toast(e.message,true); } finally { setBusy(button,false,"Dodaj plik"); }
+    }
+    function renderMessages() {
+      const box=$("messages"); box.querySelectorAll(".message").forEach(el=>el.remove()); $("welcome").style.display=state.messages.length?"none":"block";
+      for(const message of state.messages) {
+        const wrap=document.createElement("div"); wrap.className=`message ${message.role}`;
+        const role=document.createElement("div"); role.className="message-role"; role.textContent=message.role==="user"?"Ty":(state.settings?.agent_name||"Agent");
+        const bubble=document.createElement("div"); bubble.className="bubble"; bubble.textContent=message.content;
+        wrap.append(role,bubble);
+        if(message.sources?.length) { const citations=document.createElement("div"); citations.className="citations"; const seen=new Set(); for(const source of message.sources) { if(seen.has(source.title)) continue; seen.add(source.title); const chip=document.createElement("span"); chip.className="citation"; chip.textContent=`[${source.number}] ${source.title}`; chip.title=`trafność ${Math.round(source.relevance*100)}% · fragment ${source.chunk}`; citations.append(chip); } wrap.append(citations); }
+        box.append(wrap);
+      }
+      box.scrollTop=box.scrollHeight; localStorage.setItem("knowledgeAgentChat",JSON.stringify(state.messages.slice(-30)));
+    }
+    async function sendQuestion(text) {
+      const question=(text||$("question").value).trim(); if(!question) return;
+      const history=state.messages.slice(-8).map(m=>({role:m.role,content:m.content})); state.messages.push({role:"user",content:question}); renderMessages(); $("question").value="";
+      const button=$("sendButton"); setBusy(button,true,"Myślę");
+      try { const result=await api("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,history})}); state.messages.push({role:"assistant",content:result.answer,sources:result.sources}); renderMessages(); }
+      catch(e) { state.messages.push({role:"assistant",content:`Nie udało się odpowiedzieć: ${e.message}`}); renderMessages(); }
+      finally { setBusy(button,false,"Wyślij"); $("question").focus(); }
+    }
+    async function loadSettings() {
+      const s=await api("/api/settings"); state.settings=s; $("brandName").textContent=s.agent_name;
+      $("agentName").value=s.agent_name; $("provider").value=s.provider; $("baseUrl").value=s.api_base_url||""; $("chatModel").value=s.chat_model||""; $("codexModel").value=s.codex_model||""; $("codexEffort").value=s.codex_reasoning_effort||"medium"; $("visionModel").value=s.vision_model||"";
+      $("transcriptionProvider").value=s.transcription_provider||"local_whisper"; $("transcriptionBaseUrl").value=s.transcription_api_base_url||""; $("transcriptionModel").value=s.transcription_model||""; $("whisperModelSize").value=s.whisper_model_size||"small";
+      $("embeddingProvider").value=s.embedding_provider||"local"; $("embeddingBaseUrl").value=s.embedding_api_base_url||""; $("embeddingModel").value=s.embedding_model||"text-embedding-3-small";
+      $("videoFrameInterval").value=s.video_frame_interval_seconds||30; $("videoMaxFrames").value=s.video_max_frames||48; $("telegramChatId").value=s.telegram_allowed_chat_id||""; $("topK").value=s.top_k; $("systemPrompt").value=s.system_prompt||"";
+      $("apiKey").placeholder=s.api_key_configured?"klucz modelu wiedzy zapisany — puste zachowuje":"wklej klucz modelu wiedzy"; $("transcriptionApiKey").placeholder=s.transcription_api_key_configured?"klucz transkrypcji zapisany — puste zachowuje":"wklej osobny klucz transkrypcji"; $("embeddingApiKey").placeholder=s.embedding_api_key_configured?"klucz embeddingów zapisany — puste zachowuje":"wklej osobny klucz embeddingów"; $("telegramToken").placeholder=s.telegram_token_configured?"token zapisany — puste pole go zachowa":"wklej token od BotFather";
+      toggleProviderFields(); toggleTranscriptionFields(); toggleEmbeddingFields(); await loadCodexStatus();
+    }
+    function settingsPayload() {
+      const payload={agent_name:$("agentName").value,provider:$("provider").value,api_base_url:$("baseUrl").value,chat_model:$("chatModel").value,codex_model:$("codexModel").value,codex_reasoning_effort:$("codexEffort").value,vision_model:$("visionModel").value,transcription_provider:$("transcriptionProvider").value,transcription_api_base_url:$("transcriptionBaseUrl").value,transcription_model:$("transcriptionModel").value,whisper_model_size:$("whisperModelSize").value,embedding_provider:$("embeddingProvider").value,embedding_api_base_url:$("embeddingBaseUrl").value,embedding_model:$("embeddingModel").value,video_frame_interval_seconds:Number($("videoFrameInterval").value),video_max_frames:Number($("videoMaxFrames").value),telegram_allowed_chat_id:$("telegramChatId").value,top_k:Number($("topK").value),system_prompt:$("systemPrompt").value,clear_api_key:$("clearApiKey").checked,clear_transcription_api_key:$("clearTranscriptionApiKey").checked,clear_embedding_api_key:$("clearEmbeddingApiKey").checked,clear_telegram_token:$("clearTelegramToken").checked};
+      if($("apiKey").value.trim()) payload.api_key=$("apiKey").value.trim(); if($("transcriptionApiKey").value.trim()) payload.transcription_api_key=$("transcriptionApiKey").value.trim(); if($("embeddingApiKey").value.trim()) payload.embedding_api_key=$("embeddingApiKey").value.trim(); if($("telegramToken").value.trim()) payload.telegram_bot_token=$("telegramToken").value.trim(); return payload;
+    }
+    async function saveSettings(showToast=true) {
+      const saved=await api("/api/settings",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(settingsPayload())}); state.settings=saved; $("apiKey").value=""; $("transcriptionApiKey").value=""; $("embeddingApiKey").value=""; $("telegramToken").value=""; $("clearApiKey").checked=false; $("clearTranscriptionApiKey").checked=false; $("clearEmbeddingApiKey").checked=false; $("clearTelegramToken").checked=false; await loadSettings(); await loadStatus(); if(showToast) toast(saved.embedding_change?.reembedded_chunks?`Ustawienia zapisane. Przeliczono ${saved.embedding_change.reembedded_chunks} fragmentów.`:"Ustawienia zapisane lokalnie."); return saved;
+    }
+    async function testEndpoint(url,button) {
+      setBusy(button,true,"Test"); try { await saveSettings(false); const result=await api(url,{method:"POST"}); const suffix=result.username?` @${result.username}`:result.detail?`: ${result.detail}`:result.dimension?` · ${result.dimension}D`:""; toast(`Połączenie działa${suffix}`); }
+      catch(e) { toast(e.message,true); } finally { setBusy(button,false,"Test"); }
+    }
+    function toggleProviderFields() { const codex=$("provider").value==="codex"; $("codexFields").style.display=codex?"block":"none"; $("knowledgeApiFields").style.display=codex?"none":"block"; }
+    function toggleTranscriptionFields() { const local=$("transcriptionProvider").value==="local_whisper"; $("localWhisperFields").style.display=local?"block":"none"; $("transcriptionApiFields").style.display=local?"none":"block"; }
+    function toggleEmbeddingFields() { $("embeddingApiFields").style.display=$("embeddingProvider").value==="local"?"none":"block"; }
+    function updateYoutubeMode() { const full=$("youtubeMode").value==="full"; $("addYoutube").textContent=full?"Pobierz i przeanalizuj film":"Pobierz same napisy"; $("youtubeHint").textContent=full?"Pobiera film do katalogu tymczasowego, transkrybuje audio i analizuje klatki z całej długości. To może potrwać kilka–kilkanaście minut.":"Szybki tryb korzystający wyłącznie z napisów udostępnionych przez YouTube; nie pobiera obrazu ani audio."; }
+
+    function renderCodexStatus(status) { const box=$("codexLoginStatus"); box.className="connection-status"+(status.logged_in?" ok":""); box.querySelector(".dot").className="dot"+(status.logged_in?" ok":""); box.querySelector("span:last-child").textContent=status.logged_in?"Połączono z subskrypcją ChatGPT":status.state==="waiting"?"Oczekiwanie na dokończenie logowania…":status.installed?"Codex CLI nie jest zalogowany":"Codex CLI nie jest zainstalowany"; $("codexLogin").disabled=status.logged_in||status.state==="waiting"||!status.installed; $("codexLogin").textContent=status.logged_in?"Subskrypcja połączona":status.state==="waiting"?"Oczekiwanie…":"Połącz subskrypcję ChatGPT"; const detail=$("codexLoginDetail"); detail.textContent=status.detail||""; detail.style.display=status.detail?"block":"none"; const link=$("codexLoginLink"); if(status.verification_url){link.href=status.verification_url;link.style.display="inline-block";}else{link.style.display="none";} if(status.state==="waiting"){clearTimeout(state.codexTimer);state.codexTimer=setTimeout(loadCodexStatus,1800);} }
+    async function loadCodexStatus() { try { renderCodexStatus(await api("/api/codex/status")); } catch(e) { toast(e.message,true); } }
+    async function startCodexLogin() { const button=$("codexLogin"); setBusy(button,true,"Uruchamianie"); try { renderCodexStatus(await api("/api/codex/login",{method:"POST"})); } catch(e) { toast(e.message,true); } finally { setBusy(button,false,"Połącz subskrypcję ChatGPT"); } }
+    async function testWhisper() { const button=$("testWhisper"); setBusy(button,true,"Pobieranie modelu"); try { await saveSettings(false); const result=await api("/api/whisper/test",{method:"POST"}); $("whisperStatus").textContent=`Whisper ${result.model} gotowy`; toast(`Lokalny Whisper ${result.model} jest gotowy.`); } catch(e) { toast(e.message,true); } finally { setBusy(button,false,"Sprawdź / pobierz model Whisper"); } }
+    function updateDropLabel() { const file=$("fileInput").files[0]; const strong=$("dropZone").querySelector("strong"); strong.textContent=file?file.name:"Upuść plik albo kliknij"; }
+
+    document.querySelectorAll(".tab").forEach(tab=>tab.onclick=()=>{document.querySelectorAll(".tab,.pane").forEach(el=>el.classList.remove("active")); tab.classList.add("active"); $(tab.dataset.pane).classList.add("active");});
+    document.querySelectorAll(".suggestion").forEach(btn=>btn.onclick=()=>sendQuestion(btn.dataset.question));
+    $("addNote").onclick=addNote; $("addYoutube").onclick=addYoutube; $("youtubeMode").onchange=updateYoutubeMode; $("uploadFile").onclick=uploadFile; $("refreshSources").onclick=loadSources;
+    $("fileInput").onchange=updateDropLabel; const dz=$("dropZone"); ["dragenter","dragover"].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.add("drag");})); ["dragleave","drop"].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.remove("drag");})); dz.addEventListener("drop",ev=>{if(ev.dataTransfer.files.length){$("fileInput").files=ev.dataTransfer.files;updateDropLabel();}});
+    $("chatForm").onsubmit=e=>{e.preventDefault();sendQuestion();}; $("question").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendQuestion();}};
+    $("clearChat").onclick=()=>{state.messages=[];renderMessages();}; $("openSettings").onclick=()=>{$("settingsDialog").showModal();loadCodexStatus();}; $("closeSettings").onclick=()=>$("settingsDialog").close(); $("provider").onchange=toggleProviderFields; $("transcriptionProvider").onchange=toggleTranscriptionFields; $("embeddingProvider").onchange=toggleEmbeddingFields;
+    $("saveSettings").onclick=async()=>{const b=$("saveSettings");setBusy(b,true,"Zapisywanie");try{await saveSettings();$("settingsDialog").close();}catch(e){toast(e.message,true);}finally{setBusy(b,false,"Zapisz");}};
+    $("settingsForm").onsubmit=e=>{e.preventDefault();$("saveSettings").click();};
+    $("codexLogin").onclick=startCodexLogin; $("testWhisper").onclick=testWhisper; $("testEmbeddings").onclick=()=>testEndpoint("/api/embeddings/test",$("testEmbeddings")); $("testProvider").onclick=()=>testEndpoint("/api/settings/test-provider",$("testProvider")); $("testTelegram").onclick=()=>testEndpoint("/api/settings/test-telegram",$("testTelegram")); updateYoutubeMode();
+    init().catch(e=>toast(`Nie udało się uruchomić panelu: ${e.message}`,true));
+  </script>
+</body>
+</html>

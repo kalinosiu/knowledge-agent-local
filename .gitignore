@@ -1,0 +1,8 @@
+.knowledge-agent-venv/
+.uv-cache/
+dist/
+.pytest_cache/
+.test-tmp/
+__pycache__/
+*.py[cod]
+data/knowledge_agent/
